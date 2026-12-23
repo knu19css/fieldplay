@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>io.github.knu19css.FieldPlay</string>
+<key>CFBundleExecutable</key><string>FieldPlay</string>
+<key>CFBundleName</key><string>FieldPlay</string>
+<key>CFBundleDisplayName</key><string>FieldPlay</string>
+<key>CFBundleDevelopmentRegion</key><string>ko</string>
+<key>CFBundleIconFile</key><string>FieldPlay.icns</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>1.0.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+<key>NSDocumentsFolderUsageDescription</key><string>선택한 재생 폴더에서 현미경 시계열과 영상 파일을 읽습니다.</string>
+</dict></plist>

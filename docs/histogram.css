@@ -1,0 +1,55 @@
+/* 20개 시야가 한 화면에 보이도록 높이에 맞춘 채널 조절부 */
+aside{width:clamp(302px,24vw,376px);padding:11px 13px;gap:9px}
+.histTools{font-size:12px;color:#d3dee8}
+.histTools label{display:flex;align-items:center;gap:6px}
+.histTools select{font-size:12px;padding:4px 6px}
+.histTools .dash{width:17px;border-top:2px dashed #eef4fc}
+#histSource{font-size:12px;color:var(--accent)}
+#channels{gap:8px}
+.channel{min-width:0;padding:9px 11px 8px;--graph-h:clamp(70px,calc(28dvh - 175px),122px)}
+.channel .row{justify-content:flex-start;gap:8px;margin:0 0 4px}
+.channel .row .limits{margin-left:auto}
+.enlargeHist{font-size:14px;line-height:1.15;padding:2px 6px;background:#19212a;border:1px solid #334052;color:#d9e5ef}
+.channel .main input,.channel .item input[type=range]{accent-color:var(--c)}
+.histBox{position:relative;min-width:0;background:#090e14;border-radius:4px;overflow:hidden}
+.histBox canvas{display:block;width:100%;height:var(--graph-h);cursor:crosshair;touch-action:none;user-select:none}
+.channel.off .histBox canvas{cursor:default}
+.histTip{pointer-events:none;position:absolute;max-width:95%;padding:3px 5px;color:#fff;background:#111925f5;border:1px solid #465564;font-size:11px;white-space:nowrap;line-height:1.45;border-radius:4px}
+#histDialog{background:#111821;color:#eef4fc;width:min(850px,95vw);padding:19px;border:1px solid #4a5a6d;border-radius:13px;box-shadow:0 16px 90px #000a;--graph-h:clamp(155px,40dvh,350px)}
+#histDialog::backdrop{background:#02070cbf}
+#histDialog .row{margin-bottom:12px}
+#histTitle{font-size:17px}
+#histReadout,#histStats{margin:10px 0;line-height:1.6;font-size:14px}
+#histStats{font-size:13px;color:#d4deea}
+#histReadout{color:#f2f6fa}
+#histDialog .hint{line-height:1.7}
+.channel .item{min-height:29px}
+.channel .trim{margin-top:3px}
+.channel input[type=number]{padding:3px 3px 3px 4px}
+#guide{padding-top:8px}
+@media(max-height:870px),(min-width:641px) and (max-width:860px){
+ .rangePair{display:flex;justify-content:space-between;gap:10px;margin-top:3px}
+ .rangePair .item{flex:1;min-width:0;gap:5px}
+ .rangePair .item>label{flex:0 0 auto;font-size:11px}
+ .rangePair input[type=range]{min-width:24px;width:40px;flex:1}
+ .rangePair input[type=number]{width:47px;padding:2px;font-size:12px}
+ .rangePair input[type=number]::-webkit-inner-spin-button{display:none}
+ .channel{--graph-h:clamp(61px,calc(30dvh - 143px),110px)}
+}
+@media(max-height:760px){
+ aside{padding:8px 11px;gap:6px}#channels{gap:6px}
+ .channel{padding:6px 9px}.channel .row{margin-bottom:3px}
+ .channel .item{min-height:24px}.trim{font-size:10px}
+ #guide{padding-top:5px}.action button{padding:5px 7px}
+}
+@media(max-width:860px){
+ aside{width:100%;padding:9px;gap:7px}.channel{padding:8px;--graph-h:84px}
+ .channel .enlargeHist{margin-left:auto}.rangePair{gap:6px}
+ .rangePair .item{gap:3px}.rangePair input[type=number]{width:38px}
+}
+@media(max-width:640px){
+ .channel .limits{display:block}.channel .enlargeHist{margin-left:0}
+ .channel{--graph-h:96px}.rangePair input[type=number]{width:50px}
+}
+#guide a {color:var(--accent)}
+#dicNote:hover {color:var(--accent)}

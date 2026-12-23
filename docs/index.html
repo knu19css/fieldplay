@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10151c">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; media-src blob:; connect-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>FieldPlay · 시야 동시 재생</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="app.webmanifest">
+  <link rel="stylesheet" href="viewer.css">
+  <link rel="stylesheet" href="histogram.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <img class="mark" src="mark.svg" alt="" width="34" height="34">
+  <h1>FieldPlay</h1>
+  <span id="kind" class="badge">시야 동시 재생</span><span id="datasetName"></span>
+  <div class="fileTools">
+    <button id="media" hidden>영상 목록</button>
+    <button id="choose" class="primary"><svg viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v2M3 19l3-8h16l-3 9H4Z"/></svg>폴더 열기</button>
+    <input type="file" id="folder" webkitdirectory multiple hidden>
+    <button id="help" title="데이터 열기와 단축키" aria-label="도움말"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.8 2.8 0 1 1 4.3 2.4Q12 12.3 12 14M12 17v.1"/></svg></button>
+  </div>
+</header>
+<div id="problem" role="alert" hidden><span></span><button aria-label="오류 닫기">닫기</button></div>
+<div id="workspace"></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="helpDialog" class="sheet">
+  <form method="dialog" class="row"><h2>데이터 열기</h2><button>닫기</button></form>
+  <p><b>폴더 열기</b>에서 <code>playback.html</code>이 들어 있는 폴더를 선택하세요. 아래 두 하위 폴더가 함께 있어야 합니다.</p>
+  <pre>first_frames/
+  metadata.js   F01.js …
+time_frames/
+  timeline.js   T01.js   T02_F01.js …</pre>
+  <p>선택한 파일은 기기에서만 읽습니다. 합성 예제는 조작 연습용으로 만든 가상 영상입니다.</p>
+  <h2>단축키</h2>
+  <dl><dt>K</dt><dd>재생과 일시정지</dd><dt>,　.</dt><dd>이전 프레임과 다음 프레임</dd>
+  <dt>Space</dt><dd>누르는 동안 기준 영상 표시</dd><dt>←　→</dt><dd>확대 상태에서 시야 이동</dd><dt>Esc</dt><dd>전체 시야로 돌아가기</dd></dl>
+  <button id="demo" class="primary">합성 예제 열기</button>
+</dialog>
+<dialog id="mediaDialog" class="sheet">
+  <form method="dialog" class="row"><h2>영상과 부속 파일</h2><button>닫기</button></form>
+  <video id="player" controls playsinline hidden></video><img id="inventory" alt="DIC 시야 목록" hidden>
+  <div id="mediaList"></div>
+</dialog>
+<template id="viewer">
+<main><section aria-label="시야 미리보기">
+<div id="toolbar">
+  <span id="frameNumber">T0001</span><time id="elapsed" title="첫 촬영부터 경과 시간. 격자에서는 첫 시야 기준">00:00:00</time>
+  <div class="modes" aria-label="표시 방식"><button data-mode="after" aria-pressed="true">조절값</button><button data-mode="wipe" aria-pressed="false">좌우 비교</button><button data-mode="before" aria-pressed="false">기준만</button></div>
+  <label for="reference" class="hint">비교 기준</label>
+  <select id="reference" aria-label="비교 기준"><option value="raw">원본 0–255</option><option value="video">기존 영상 설정</option></select>
+  <div id="splitGroup" hidden><span>기준</span><input id="split" aria-label="왼쪽 기준 영역 비율" type="range" min="0" max="100" value="50"><span>조절값</span></div>
+  <button id="hold" title="누르는 동안 기준 이미지 표시">기준 보기 <kbd>Space</kbd></button>
+</div>
+<div id="stage" style="--split:50%"><div id="grid"></div>
+<div id="zoom" hidden><div id="zoomTop"><button id="prev" aria-label="이전 시야">←</button><strong id="zoomTitle"></strong><button id="next" aria-label="다음 시야">→</button><button id="compareDic" aria-pressed="false">DIC 좌우 비교</button><button id="closeZoom" title="전체 보기 (Esc)">전체 보기</button></div>
+<div id="zoomBody"><figure id="beforeFigure"><figcaption id="beforeLabel"></figcaption><canvas id="beforeView"></canvas></figure>
+<figure id="afterFigure"><figcaption id="afterLabel">조절값</figcaption><canvas id="afterView"></canvas></figure></div>
+<div id="zoomTip"></div></div>
+</div>
+<div id="transport" role="group" aria-label="재생 제어">
+<button id="playPause" aria-pressed="false" title="재생 및 일시정지 (K)" disabled>▶ 재생</button>
+<button id="stepBack" aria-label="이전 프레임" title="이전 프레임 (,)" disabled>◀</button>
+<button id="stepNext" aria-label="다음 프레임" title="다음 프레임 (.)" disabled>▶</button>
+<output id="counts" for="scrub">01 / 30</output>
+<input type="range" min="1" max="30" value="1" step="1" id="scrub" aria-label="촬영 프레임" disabled>
+<select id="speed" aria-label="재생 속도">
+<option value="0.5">0.5 fps</option><option value="1">1 fps</option><option value="2">2 fps</option>
+<option selected value="3">3 fps</option><option value="5">5 fps</option><option value="10">10 fps</option>
+</select>
+<label id="repeatLabel"><input id="repeat" type="checkbox" checked aria-label="반복 재생"><span>반복</span></label>
+<button id="fullscreen" aria-label="전체 화면" title="전체 화면">⛶</button></div>
+<footer><span id="ready" role="status">원본 불러오는 중</span><span id="statusHelp"></span><span id="modeText">조절값</span></footer>
+</section>
+<aside>
+<div class="row"><h2>형광 히스토그램</h2><span id="histSource" class="hint"></span></div>
+<div class="row histTools">
+<label>픽셀 수 <select id="histScale" aria-label="히스토그램 세로축"><option value="log">로그</option><option value="linear">선형</option></select></label>
+<label title="현재 원본의 평균과 표준편차로 계산한 정규분포 참고선"><input id="gaussian" type="checkbox"><span class="dash"></span>정규곡선</label>
+</div>
+<div id="channels"></div>
+<div class="row"><label id="dicToggle"><input type="checkbox" id="dic" checked> DIC 합성</label><span id="dicNote"></span></div>
+<div class="action"><button id="resetRaw">0–255로 설정</button><button id="resetVideo">기존 값 복원</button></div>
+<div class="action"><button id="copy">설정 복사</button><button id="restore">불러오기</button><button class="primary" id="save">저장 ↓</button><input type="file" id="upload" accept=".json,application/json" hidden></div>
+<details id="guide"><summary>표시 기준과 사용법</summary>
+<p>기존 영상 설정은 데이터에 저장된 표시 범위입니다. 밝기 조절과 설정 저장은 원본 파일에 영향을 주지 않습니다.</p>
+<p>가로축은 원본 밝기 0–255, 세로축은 해당 밝기의 픽셀 수입니다. 세로선을 끌어 하한과 상한을 바꿀 수 있습니다. 하한 이하는 검게, 상한 이상은 해당 채널의 최대 밝기로 표시합니다. 각 시야에 동일한 범위를 적용합니다.</p>
+<p>분포와 비율은 현재 회차의 배경 포함 원본 픽셀 기준입니다. 격자는 전체 시야의 합계, 확대 화면은 선택한 시야의 값입니다. 표시 범위를 바꿔도 원본 분포는 유지됩니다.</p>
+<p>로그 축은 log₁₀(픽셀 수 + 1)을 사용합니다. 정규곡선은 원본 평균과 표준편차로 계산한 비교용 점선이며 0–255 구간만 표시합니다. 색상별 막대는 실제 관측값입니다.</p>
+<p>DIC 합성을 끄면 형광 채널만 보입니다. DIC 좌우 비교는 두 상태를 나란히 보여 줍니다.</p>
+<p>채널 이름을 눌러 각각 켜거나 끌 수 있습니다. 원본과 기존 영상 설정에도 동일한 채널 선택과 DIC 표시를 적용합니다. Hoechst는 데이터에 포함된 색상표를 사용합니다.</p>
+<p>격자는 미리보기로 합성합니다. 시야를 클릭하면 전체 해상도로 합성합니다. 저장한 JSON에서 채널 표시와 비교 기준을 복원할 수 있습니다.</p></details>
+</aside></main>
+
+<dialog id="histDialog">
+<div class="row"><strong id="histTitle"></strong><button id="closeHist" type="button">닫기　Esc</button></div>
+<div class="row histTools"><label>픽셀 수 <select id="dialogScale" aria-label="상세 히스토그램 세로축"><option value="log">로그</option><option value="linear">선형</option></select></label><label><input id="dialogNormal" type="checkbox"><span class="dash"></span>정규곡선</label></div>
+<div id="histLarge"></div>
+<div id="histReadout"></div><div id="histStats"></div>
+<p class="hint">가로축은 원본 밝기입니다. 두 세로선을 끌면 모든 시야의 표시 범위가 바뀝니다. 점선은 같은 평균과 표준편차를 가진 정규분포의 참고값입니다.</p>
+</dialog>
+</template>
+<script src="source.js"></script>
+<script src="demo.js"></script>
+<script src="histogram.js"></script>
+<script src="colors.js"></script>
+<script src="viewer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "FieldPlay · 시야 동시 재생",
+  "short_name": "FieldPlay",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#10151c",
+  "background_color": "#0a0d12",
+  "icons": [
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}

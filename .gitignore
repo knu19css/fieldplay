@@ -1,0 +1,15 @@
+.DS_Store
+dist/
+.build/
+node_modules/
+*.local.json
+*.app/
+*.zip
+*.mp4
+*.tif*
+*.csv
+first_frames/
+time_frames/
+videos/
+review/
+data/

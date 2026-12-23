@@ -1,0 +1,71 @@
+header{gap:10px;height:60px;padding:0 17px}
+header h1{font:700 20px/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.8px}
+#kind{margin-left:10px;flex-shrink:0}
+#kind.sample{color:#ffdc9b;background:#332818;border-color:#624725}
+#datasetName{min-width:0;color:#c0ccdb;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fileTools{display:flex;align-items:center;gap:9px;margin-left:auto}
+.fileTools button{height:34px;display:flex;align-items:center;gap:6px}
+.fileTools svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#help{padding:5px;border:0;background:transparent;color:#bac8d6}
+#help:hover{color:white}
+#help svg{width:22px;height:22px}
+main{height:calc(100dvh - 60px)}
+#toolbar{flex-wrap:wrap;padding:7px 0;flex-shrink:0}
+#elapsed{font:500 16px ui-monospace,monospace;margin-right:8px}
+#frameNumber{font:500 13px ui-monospace,monospace}
+#toolbar #reference{max-width:132px}
+#splitGroup{min-width:145px}
+#stage{overflow:hidden}
+#grid{max-height:100%}
+#zoomBody canvas{width:100%;max-height:100%;flex:1;min-height:0;object-fit:contain;outline:none}
+#zoomBody figure{height:100%}
+#transport{flex-wrap:wrap}
+#scrub{min-width:60px}
+#playPause{min-width:92px}
+#stepBack,#stepNext{font-size:11px}
+#ready.error{white-space:normal}
+#statusHelp{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#toast{width:max-content;max-width:90vw;text-align:center}
+#problem{position:fixed;top:65px;left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;display:flex;gap:14px;align-items:center;z-index:8;padding:10px 14px;border:1px solid #d99071;border-radius:8px;background:#42251f;color:#ffdfd2;box-shadow:0 6px 20px #0005}
+.sheet{background:var(--panel);color:var(--ink);border:1px solid #405067;border-radius:14px;width:min(510px,94vw);padding:22px}
+.sheet h2{font-size:17px;letter-spacing:-.3px}
+.sheet::backdrop{background:#020609b3}
+.sheet pre{background:var(--bg);border-radius:6px;font:13px/1.7 ui-monospace,monospace;padding:12px;overflow:auto;color:var(--accent)}
+.sheet p{margin:16px 0;line-height:1.7;color:#c2cfdf}
+.sheet dl{display:grid;grid-template-columns:65px auto;line-height:2.1}
+.sheet dt{color:var(--accent);font-family:ui-monospace,monospace}
+.sheet dd{margin-left:0}
+#mediaDialog{width:min(850px,94vw)}
+#mediaList{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;max-height:37dvh;overflow-y:auto}
+#mediaList button{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#player,#inventory{width:100%;max-height:43dvh;object-fit:contain;background:#000;margin-top:10px}
+@media(max-height:825px),(max-width:860px){
+ header{height:50px}main{height:calc(100dvh - 50px)}#toolbar{gap:6px}
+}
+@media(max-width:1200px){#toolbar .hint,#hold kbd{display:none}#elapsed{margin-right:0}}
+@media(max-width:1000px){#hold{display:none}#toolbar .modes button{padding:5px 6px}}
+@media(max-width:860px){
+ main{height:auto}header{padding-inline:10px;gap:7px}
+ #kind{margin-left:2px}#toolbar{justify-content:center}
+ #toolbar #splitGroup{max-width:225px}#transport{gap:5px}
+}
+@media(max-width:640px){
+ #datasetName,#fullscreen{display:none}header h1{font-size:17px}
+ .fileTools{gap:3px}.fileTools button{font-size:12px;padding:4px 7px}
+ #kind{letter-spacing:0;padding:3px 5px}header .mark{width:25px;height:25px}
+ #elapsed{font-size:13px}#frameNumber{display:inline;font-size:11px}
+ #toolbar .modes{order:1}#toolbar #reference{order:2}#toolbar #splitGroup{order:3}
+ #toolbar{row-gap:4px}
+ #transport{padding:5px}#scrub{order:-1;width:100%;flex:0 0 100%}
+ #repeatLabel{margin-left:auto}#repeatLabel span{display:inline;font-size:11px}
+ #playPause{min-width:75px;font-size:12px}#zoomBody figure{width:100%}
+ #zoomTop{gap:4px;flex-wrap:wrap}#zoomTop button{font-size:12px}
+ section{min-height:495px}
+}
+@media(max-width:420px){
+ #choose svg,#media:not([hidden]) ~ #choose svg{display:none}
+ #media:not([hidden]){font-size:11px}header{gap:4px;padding-inline:5px}
+ #toolbar::before{content:"";order:1;width:100%;height:0;margin-top:-4px}
+ #zoomTitle{font-size:11px}
+}
+@media(max-width:365px){header .mark,#repeatLabel span{display:none}#help{padding:1px}}
