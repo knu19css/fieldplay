@@ -13,14 +13,17 @@
   <link rel="stylesheet" href="histogram.css">
   <link rel="stylesheet" href="app.css">
 </head>
-<body>
+<body data-source="empty">
 <header>
   <img class="mark" src="mark.svg" alt="" width="34" height="34">
   <h1>FieldPlay</h1>
-  <span id="kind" class="badge">시야 동시 재생</span><span id="datasetName"></span>
+  <span id="kind" class="badge" hidden></span><span id="datasetName"></span>
+  <button id="clear" title="열린 파일 닫기" aria-label="열린 파일 닫기" hidden>×</button>
   <div class="fileTools">
     <button id="media" hidden>영상 목록</button>
-    <button id="choose" class="primary"><svg viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v2M3 19l3-8h16l-3 9H4Z"/></svg>폴더 열기</button>
+    <button id="openImages" class="primary"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 4-5 5 5"/></svg>파일 열기</button>
+    <input type="file" id="images" accept=".png,.jpg,.jpeg,.tif,.tiff,.webp,.bmp" multiple hidden>
+    <button id="choose"><svg viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v2M3 19l3-8h16l-3 9H4Z"/></svg>폴더 열기</button>
     <input type="file" id="folder" webkitdirectory multiple hidden>
     <button id="help" title="데이터 열기와 단축키" aria-label="도움말"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.8 2.8 0 1 1 4.3 2.4Q12 12.3 12 14M12 17v.1"/></svg></button>
   </div>
@@ -30,6 +33,7 @@
 <div id="toast" role="status" hidden></div>
 <dialog id="helpDialog" class="sheet">
   <form method="dialog" class="row"><h2>데이터 열기</h2><button>닫기</button></form>
+  <p><b>파일 넣기</b>를 누르거나 이미지 파일을 화면에 끌어다 놓으세요. 여러 장은 파일명 순으로 재생합니다. 이미지의 RGB 표시는 8비트이며 TIFF는 첫 페이지만 표시합니다.</p>
   <p><b>폴더 열기</b>에서 <code>playback.html</code>이 들어 있는 폴더를 선택하세요. 아래 두 하위 폴더가 함께 있어야 합니다.</p>
   <pre>first_frames/
   metadata.js   F01.js …
@@ -56,7 +60,17 @@ time_frames/
   <div id="splitGroup" hidden><span>기준</span><input id="split" aria-label="왼쪽 기준 영역 비율" type="range" min="0" max="100" value="50"><span>조절값</span></div>
   <button id="hold" title="누르는 동안 기준 이미지 표시">기준 보기 <kbd>Space</kbd></button>
 </div>
-<div id="stage" style="--split:50%"><div id="grid"></div>
+<div id="stage" style="--split:50%"><button id="dropArea" aria-label="파일 넣기" hidden>
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <rect x="10" y="10" width="43" height="43" rx="8"/><circle cx="24" cy="24" r="4"/>
+    <path d="m11 44 11-10 8 6 10-12 12 12"/>
+    <circle class="plusDisc" cx="50" cy="49" r="12"/><path d="M50 44v10m-5-5h10"/>
+  </svg>
+  <strong>파일 넣기</strong>
+  <span>클릭해서 선택하거나 여기에 끌어다 놓으세요</span>
+  <small>PNG · JPEG · TIFF · WebP · BMP</small>
+</button>
+<div id="grid"></div>
 <div id="zoom" hidden><div id="zoomTop"><button id="prev" aria-label="이전 시야">←</button><strong id="zoomTitle"></strong><button id="next" aria-label="다음 시야">→</button><button id="compareDic" aria-pressed="false">DIC 좌우 비교</button><button id="closeZoom" title="전체 보기 (Esc)">전체 보기</button></div>
 <div id="zoomBody"><figure id="beforeFigure"><figcaption id="beforeLabel"></figcaption><canvas id="beforeView"></canvas></figure>
 <figure id="afterFigure"><figcaption id="afterLabel">조절값</figcaption><canvas id="afterView"></canvas></figure></div>
@@ -105,6 +119,7 @@ time_frames/
 </dialog>
 </template>
 <script src="source.js"></script>
+<script src="images.js"></script>
 <script src="demo.js"></script>
 <script src="histogram.js"></script>
 <script src="colors.js"></script>

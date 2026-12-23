@@ -69,3 +69,35 @@ main{height:calc(100dvh - 60px)}
  #zoomTitle{font-size:11px}
 }
 @media(max-width:365px){header .mark,#repeatLabel span{display:none}#help{padding:1px}}
+#clear{font-size:19px;font-weight:400;background:transparent;border:0;line-height:1;color:#acb6c4;padding:4px}
+#clear:hover{color:#fff;background:#30353d}
+#dropArea{
+  position:absolute;inset:8px 0;display:flex;flex-direction:column;justify-content:center;
+  align-items:center;gap:8px;border:1.5px dashed #555962;border-radius:14px;
+  white-space:normal;background:#111214;color:#b9babd;transition:background .15s,border-color .15s
+}
+#dropArea svg{width:58px;height:58px;stroke:#939598;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;margin-bottom:8px}
+#dropArea .plusDisc{fill:#191a1c}
+#dropArea strong{font-size:25px;letter-spacing:-.9px;font-weight:650;color:#d0d0d0}
+#dropArea span{font-size:14px;font-weight:400;color:#a4a4a4}
+#dropArea small{font-size:12px;font-weight:400;color:#8d8d8d;letter-spacing:.3px;margin-top:6px}
+#dropArea:hover,#dropArea:focus-visible,body.dropping #dropArea{background:#1d1e20;border-color:#bababa}
+body.dropping:not([data-source=empty]) #stage::after{
+  content:"파일 넣기";display:grid;place-items:center;position:absolute;inset:6px;pointer-events:none;
+  background:#131416eb;border:2px dashed #a3a3a3;border-radius:14px;z-index:6;color:#ddd;font-size:24px
+}
+body[data-source=empty] :is(aside,#toolbar,#transport,footer){filter:grayscale(1);opacity:.56}
+body[data-source=empty] .histBox{background:repeating-linear-gradient(0deg,#0e1014 0 19px,#212328 19px 20px)}
+body[data-source=empty] .trim{visibility:hidden}
+body[data-source=empty] #grid{display:none}
+body[data-source=images] .tile{pointer-events:none;outline:none}
+body[data-source=images] .tile>span{display:none}
+body[data-source=images] #frameNumber{background:#262d36;color:#d6dfe9}
+@media(max-width:740px){#openImages svg,#choose svg,#kind:not(.sample){display:none}#datasetName{font-size:11px}}
+@media(max-width:500px){
+  header .mark:has(~.fileTools #media:not([hidden])){display:none}
+  .fileTools button{padding:4px 6px;font-size:11px}
+  #dropArea span{font-size:12px}#dropArea strong{font-size:22px}
+  #dropArea svg{width:50px;height:50px}
+}
+@media(max-width:390px){header:has(#media:not([hidden])) h1,body[data-source=demo] header h1{display:none}#clear{padding:2px 4px}}

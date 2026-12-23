@@ -10,12 +10,14 @@ function mountViewer(source, first) {
     observers.push(observer);
   }
   byId("workspace").replaceChildren(byId("viewer").content.cloneNode(true));
-  const W=dataset.width,H=dataset.height,N=W*H, channels=["Green","Red","Hoechst"];
+  const W=dataset.width,H=dataset.height,N=W*H;
+  const channels=["Green","Red",source.images?"Blue":"Hoechst"];
+  let displayW=W,displayH=H;
   const rawRanges=channels.map(()=>[0,255]);
   const videoRanges=dataset.ranges;
   const fields=dataset.fields;
   const state={ranges:videoRanges.map(pair=>pair.slice()),enabled:[true,true,true],
-    dic:true,mode:"after",reference:"raw",split:50,holding:false,zoom:-1};
+    dic:!source.images,mode:"after",reference:"raw",split:50,holding:false,zoom:-1};
   const stage=byId("stage"),grid=byId("grid"),zoom=byId("zoom");
   const enc=n=>String(n).padStart(2,"0");
   const fmt=n=>Number(n).toFixed(2)+"%";
@@ -25,7 +27,8 @@ function mountViewer(source, first) {
   const tiles=[];
   let raf=0,priorMode="after";
   const [thumbW,thumbH]=timeline.preview;
-  const fullImage=new ImageData(W,H),previewImage=new ImageData(thumbW,thumbH);
+  const fullImage=new ImageData(W,H);
+  let previewImage=new ImageData(thumbW,thumbH);
   for(const name of ["beforeView","afterView"]){
     const c=byId(name);c.width=W;c.height=H;
   }
@@ -33,7 +36,7 @@ function mountViewer(source, first) {
   const dicCount=fields.filter(f=>f.dic).length;
   const total=timeline.times.length;
   const movie={index:-1,requested:0,playing:false,focus:-1,version:0,timer:0,target:0,waiting:false};
-  const intensityHistogram=createHistogram({state,movie,frames,fields,channels,colors,cdfs,N,enc,adjust,observe});
+  const intensityHistogram=createHistogram({images:source.images,state,movie,frames,fields,channels,colors,cdfs,N,enc,adjust,observe});
   function makeControls(){
     channels.forEach((name,i)=>{
       const box=document.createElement("div");
@@ -105,11 +108,11 @@ function mountViewer(source, first) {
     let best=0,cols=5;
     for(let c=1;c<=Math.min(12,fields.length);c++){
       const r=Math.ceil(fields.length/c);
-      const size=Math.min((w-gap*(c-1))/c,(h-gap*(r-1))/r*W/H);
+      const size=Math.min((w-gap*(c-1))/c,(h-gap*(r-1))/r*displayW/displayH);
       if(size>best){best=size;cols=c}
     }
-    grid.style.gridTemplateColumns="repeat("+cols+","+Math.floor(best)+"px)";
-    grid.style.gridAutoRows=Math.floor(best*H/W)+"px";
+    grid.style.gridTemplateColumns="repeat("+cols+","+Math.max(1,Math.floor(best))+"px)";
+    grid.style.gridAutoRows=Math.max(1,Math.floor(best*displayH/displayW))+"px";
   }
   function createGrid(){
     fields.forEach((f,i)=>{
@@ -118,7 +121,9 @@ function mountViewer(source, first) {
       tile.setAttribute("aria-label","시야 "+f.id+" 확대");
       tile.innerHTML='<canvas></canvas><span>'+enc(f.id)+'</span>';
       tile.firstChild.width=thumbW;tile.firstChild.height=thumbH;
-      tile.onclick=()=>openZoom(i);
+      if(source.images){
+        tile.tabIndex=-1;tile.setAttribute("role","img");tile.setAttribute("aria-label","현재 이미지");
+      } else tile.onclick=()=>openZoom(i);
       grid.appendChild(tile);
       const canvas=tile.firstChild;
       tiles.push({tile,canvas,ctx:canvas.getContext("2d",{alpha:false})});
@@ -149,7 +154,8 @@ function mountViewer(source, first) {
       zoom.classList.toggle("onlyBefore",mode==="before");
       byId("statusHelp").textContent="← → 시야 이동　·　Esc 전체 보기";
     }else{
-      byId("statusHelp").textContent="시야를 클릭하면 확대합니다.　·　K 재생 / 정지";
+      byId("statusHelp").textContent=source.images ? (total>1?"파일명 순서　·　K 재생 / 정지":"") :
+        "시야를 클릭하면 확대합니다.　·　K 재생 / 정지";
     }
     return mode;
   }
@@ -234,7 +240,7 @@ function mountViewer(source, first) {
     byId("save").onclick=()=>{
       const config={frame:movieLabel(),ranges:Object.fromEntries(state.ranges.map((pair,i)=>[i+2,pair])),
         visible:Object.fromEntries(channels.map((n,i)=>[n,state.enabled[i]])),dic:state.dic,
-        reference:state.reference,original_lut:source.demo?"synthetic":"C0004_cellSens.lut"};
+        reference:state.reference,original_lut:source.images?"RGB":source.demo?"synthetic":"C0004_cellSens.lut"};
       saveSettings(config);
     };
     byId("restore").onclick=()=>byId("upload").click();
@@ -282,7 +288,7 @@ function mountViewer(source, first) {
     if(requests.has(key))return requests.get(key);
     const job=source.load(t,i).then(data=>{
       cache.set(key,data);
-      while(cache.size>5)cache.delete(cache.keys().next().value);
+      while(cache.size>(source.images?2:5))cache.delete(cache.keys().next().value);
       return data;
     }).finally(()=>requests.delete(key));
     requests.set(key,job);
@@ -296,26 +302,36 @@ function mountViewer(source, first) {
     else for(let i=0;i<fields.length;i++)paintTile(i,mode,before,after);
   }
   function applyFrame(t,focus,small,raw){
+    const meta=timeline.times[t];
+    if(source.images){
+      displayW=meta.width;displayH=meta.height;
+      byId("datasetName").textContent=meta.name;
+      const canvas=tiles[0].canvas;
+      if(canvas.width!==displayW||canvas.height!==displayH){
+        canvas.width=displayW;canvas.height=displayH;
+        previewImage=new ImageData(displayW,displayH);
+        layout();
+      }
+    }
     let offset=0;
     fields.forEach((f,i)=>{
-      const size=(3+Number(f.dic))*thumbW*thumbH;
+      const size=source.images?small.length:(3+Number(f.dic))*thumbW*thumbH;
       frames[i]={small:small.subarray(offset,offset+size),raw:i===focus?raw:null};
       offset+=size;
     });
     const last=movie.focus;
     movie.index=t;movie.focus=focus;
-    const meta=timeline.times[t];
     meta.hist.forEach((counts,c)=>{
       let sum=0;counts.forEach((n,v)=>{sum+=n;cdfs[c][v]=sum});
     });
     syncPercentages();
     const stamp=clockText(meta.ms[Math.max(focus,0)]);
     byId("elapsed").textContent=stamp;
-    byId("frameNumber").textContent=movieLabel();
+    byId("frameNumber").textContent=source.images?"이미지 "+enc(t+1):movieLabel();
     byId("counts").textContent=enc(t+1)+" / "+total;
     byId("scrub").value=t+1;
-    byId("scrub").setAttribute("aria-valuetext",movieLabel()+" "+stamp);
-    byId("ready").textContent=focus<0?fields.length+"개 시야":W+" × "+H;
+    byId("scrub").setAttribute("aria-valuetext",source.images?meta.name:movieLabel()+" "+stamp);
+    byId("ready").textContent=focus<0&&!source.images?fields.length+"개 시야":displayW+" × "+displayH;
     byId("ready").classList.remove("error");
     showMovieFrame();
     if(last!==focus){
@@ -323,7 +339,7 @@ function mountViewer(source, first) {
     }
     document.body.dataset.frame=String(t+1);
     document.body.dataset.loaded=String(fields.length);
-    for(const id of ["playPause","stepBack","stepNext","scrub"])byId(id).disabled=false;
+    for(const id of ["playPause","stepBack","stepNext","scrub","speed","repeat"])byId(id).disabled=total<2;
   }
   function setRunning(on){
     movie.playing=on;
@@ -380,7 +396,7 @@ function mountViewer(source, first) {
     selectFrame(Math.max(0,movie.index));
   }
   function toggleMovie(){
-    if(movie.index<0)return;
+    if(movie.index<0||total<2)return;
     if(movie.playing){
       setRunning(false);
       if(movie.waiting)selectFrame(movie.index);
@@ -392,6 +408,7 @@ function mountViewer(source, first) {
   }
   let scrubRAF=0;
   function stepMovie(delta){
+    if(total<2)return;
     setRunning(false);
     selectFrame(Math.min(total-1,Math.max(0,movie.requested+delta)));
   }
@@ -427,8 +444,39 @@ function mountViewer(source, first) {
     byId("speed").value=timeline.fps;
   byId("dicNote").textContent="DIC 보유 "+dicCount+" / "+fields.length+" 시야";
   byId("zoomTip").textContent="← → 시야 이동　·　"+W+" × "+H+" 해상도";
-  makeControls();createGrid();actions();transportControls();
-  applyFrame(0,-1,first,null);
+  makeControls();
+  if(source.empty){
+    document.querySelector("aside h2").textContent="히스토그램";
+    byId("dropArea").hidden=false;
+    byId("dropArea").onclick=chooseImages;
+    byId("counts").textContent="— / —";
+    byId("frameNumber").textContent="—";
+    byId("elapsed").textContent="--:--:--";
+    byId("ready").textContent="파일 대기 중";
+    byId("modeText").textContent="";
+    byId("dicNote").textContent="";
+    byId("dic").checked=false;
+    for(const node of document.querySelectorAll("#toolbar, #transport, aside")){
+      node.inert=true;
+      for(const el of node.querySelectorAll("input,button,select"))el.disabled=true;
+    }
+  }else{
+    if(source.images){
+      byId("dic").checked=false;
+      byId("dicToggle").parentElement.hidden=true;
+      byId("elapsed").hidden=true;
+      byId("reference").hidden=true;
+      document.querySelector('label[for="reference"]').hidden=true;
+      document.querySelector("aside h2").textContent="RGB 히스토그램";
+      byId("resetVideo").hidden=true;
+      byId("guide").replaceChildren(byId("guide").querySelector("summary"));
+      const note=document.createElement("p");
+      note.textContent="히스토그램은 현재 이미지의 8비트 RGB 표시값입니다. 원본 파일은 변경되지 않습니다. TIFF는 첫 페이지만 표시합니다.";
+      byId("guide").append(note);
+    }
+    createGrid();actions();transportControls();
+    applyFrame(0,-1,first,null);
+  }
   return {
     pause(){if(movie.playing)toggleMovie()},
     dispose(){

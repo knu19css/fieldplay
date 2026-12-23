@@ -76,42 +76,45 @@ async function loadSource(provider) {
   const ticket = ++requestNumber;
   viewer?.pause();
   byId("problem").hidden = true;
-  byId("choose").disabled = true;
+  byId("choose").disabled = byId("openImages").disabled = true;
   try {
     const source = await provider();
     if (!source) return;
-    const first = await source.load(0,-1);
+    const first = source.empty ? null : await source.load(0,-1);
     if (ticket !== requestNumber) return;
     viewer?.dispose();
+    const kind = source.empty ? "empty" : source.images ? "images" : source.demo ? "demo" : "folder";
+    document.body.dataset.source = kind;
     viewer = mountViewer(source, first);
     current = source;
-    const label = source.demo ? "합성 예제" : "로컬";
+    const label = source.images ? "이미지" : source.demo ? "합성 예제" : "로컬";
+    byId("kind").hidden = byId("clear").hidden = source.empty;
     byId("kind").textContent = label;
     byId("kind").classList.toggle("sample", !!source.demo);
     byId("datasetName").textContent = source.name;
     byId("media").hidden = !source.media.length;
-    document.body.dataset.source = source.demo ? "demo" : "folder";
+
     if (bridge && source.folderID) await bridge.postMessage({action:"accept", id:source.folderID});
   } catch (error) {
     if (ticket === requestNumber) {
-      if (!viewer) await loadSource(demoSource);
+      if (!viewer) await loadSource(() => imageSource([]));
       report(error);
     }
   } finally {
-    if (ticket === requestNumber) byId("choose").disabled = false;
+    if (ticket === requestNumber) byId("choose").disabled = byId("openImages").disabled = false;
   }
 }
 
-async function nativeSource(action) {
-  const descriptor = await bridge.postMessage({action});
-  if (!descriptor) return action === "initial" ? demoSource() : null;
+async function nativeSource() {
+  const descriptor = await bridge.postMessage({action:"choose"});
+  if (!descriptor) return null;
   const source = await fromFolder(macFolder(descriptor));
   source.folderID = descriptor.id;
   return source;
 }
 byId("choose").onclick = () => {
   viewer?.pause();
-  if (bridge) loadSource(() => nativeSource("choose"));
+  if (bridge) loadSource(nativeSource);
   else byId("folder").click();
 };
 byId("folder").onchange = e => {
@@ -127,7 +130,41 @@ byId("demo").onclick = () => {
   byId("helpDialog").close();
   loadSource(demoSource);
 };
-loadSource(() => bridge ? nativeSource("initial") : demoSource());
+function chooseImages() {
+  viewer?.pause();
+  byId("images").click();
+}
+function addImages(files) {
+  if (files.length) loadSource(() => imageSource(files));
+}
+function clearWorkspace() {
+  byId("toast").hidden = true;
+  delete document.body.dataset.frame;
+  delete document.body.dataset.loaded;
+  loadSource(() => imageSource([]));
+}
+byId("openImages").onclick = chooseImages;
+byId("clear").onclick = clearWorkspace;
+byId("images").onchange = event => {
+  addImages([...event.target.files]);
+  event.target.value = "";
+};
+window.addEventListener("dragover", event => {
+  if (!event.dataTransfer.types.includes("Files")) return;
+  event.preventDefault();
+  if (document.querySelector("dialog[open]")) return;
+  event.dataTransfer.dropEffect = "copy";
+  document.body.classList.add("dropping");
+});
+window.addEventListener("dragleave", event => {
+  if (!event.relatedTarget) document.body.classList.remove("dropping");
+});
+window.addEventListener("drop", event => {
+  event.preventDefault();
+  document.body.classList.remove("dropping");
+  if (!document.querySelector("dialog[open]")) addImages([...event.dataTransfer.files]);
+});
+clearWorkspace();
 
 if (location.protocol !== "file:" && "serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(() => notify("오프라인 준비를 완료하지 못했습니다."));

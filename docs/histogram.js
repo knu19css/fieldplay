@@ -1,11 +1,11 @@
 "use strict";
 // 원본 8-bit 값의 빈도와 표시 범위를 분리한다. 합성 RGB 및 축소 이미지에서는 세지 않는다.
-function createHistogram({state, movie, frames, fields, channels, colors, cdfs, N, enc, adjust, observe}) {
+function createHistogram({images, state, movie, frames, fields, channels, colors, cdfs, N, enc, adjust, observe}) {
   const plots=[],formatter=new Intl.NumberFormat("ko-KR");
   let scale="log",normal=false,expanded=-1,large,cacheKey="",scope=-1,cycle=0;
   let current=[],models=[];
   const pretty=n=>formatter.format(n);
-  const sourceName=()=>scope<0?fields.length+"개 시야 합산":"시야 "+enc(scope+1);
+  const sourceName=()=>images?"현재 이미지":scope<0?fields.length+"개 시야 합산":"시야 "+enc(scope+1);
   const compact=n=>n>=1e6?+(n/1e6).toPrecision(2)+"M":n>=1e3?+(n/1e3).toPrecision(2)+"k":String(n);
   const log=n=>Math.log10(1+n);
   function fieldCDF(i,c){

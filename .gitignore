@@ -5,6 +5,8 @@ node_modules/
 *.local.json
 *.app/
 *.zip
+*.dmg
+.build-dmg.*/
 *.mp4
 *.tif*
 *.csv

@@ -97,7 +97,10 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
         app.addItem(withTitle: "FieldPlay 가리기", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         app.addItem(withTitle: "FieldPlay 종료", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let file = menu("파일")
-        file.addItem(withTitle: "재생 폴더 열기…", action: #selector(openFolder), keyEquivalent: "o").target = self
+        file.addItem(withTitle: "이미지 파일 열기…", action: #selector(openImages), keyEquivalent: "o").target = self
+        let chooseFolder = file.addItem(withTitle: "재생 폴더 열기…", action: #selector(openFolder), keyEquivalent: "o")
+        chooseFolder.target = self
+        chooseFolder.keyEquivalentModifierMask = [.command,.shift]
         file.addItem(withTitle: "표시 설정 저장…", action: #selector(save), keyEquivalent: "s").target = self
         file.addItem(withTitle: "윈도우 닫기", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         let edit = menu("편집")
@@ -111,22 +114,9 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
         NSApp.mainMenu = bar
     }
 
+    @objc func openImages() { web.evaluateJavaScript("document.getElementById('openImages').click()") }
     @objc func openFolder() { web.evaluateJavaScript("document.getElementById('choose').click()") }
     @objc func save() { web.evaluateJavaScript("document.getElementById('save')?.click()") }
-
-    private func initialFolder() -> URL? {
-        if !test, let path = UserDefaults.standard.string(forKey: "lastFolder") {
-            return URL(fileURLWithPath: path, isDirectory: true)
-        }
-        // Optional local launch configuration, kept outside the signed bundle and release.
-        let config = Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("FieldPlay.local.json")
-        if let data = try? Data(contentsOf: config),
-           let info = try? JSONDecoder().decode([String:String].self, from: data),
-           let path = info["folder"], path.hasPrefix("/") {
-            return URL(fileURLWithPath: path, isDirectory: true)
-        }
-        return nil
-    }
 
     func userContentController(_ userContentController: WKUserContentController,
                                didReceive message: WKScriptMessage,
@@ -137,17 +127,13 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
             return
         }
         switch action {
-        case "initial", "choose":
-            let url: URL?
-            if action == "choose" {
-                let panel = NSOpenPanel()
-                panel.canChooseDirectories = true
-                panel.canChooseFiles = false
-                panel.prompt = "폴더 열기"
-                panel.message = "playback.html이 들어 있는 재생 폴더를 선택하세요."
-                url = panel.runModal() == .OK ? panel.url : nil
-            } else { url = initialFolder() }
-            guard let url else { reply(NSNull(),nil); return }
+        case "choose":
+            let panel = NSOpenPanel()
+            panel.canChooseDirectories = true
+            panel.canChooseFiles = false
+            panel.prompt = "폴더 열기"
+            panel.message = "playback.html이 들어 있는 재생 폴더를 선택하세요."
+            guard panel.runModal() == .OK, let url = panel.url else { reply(NSNull(),nil); return }
             let folder = PlaybackFolder(url)
             candidate = folder
             reply(["name":folder.root.lastPathComponent, "id":folder.id, "paths":Array(folder.paths)] as [String:Any],nil)
@@ -155,7 +141,6 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
             if let folder = candidate, folder.id == body["id"] {
                 active = folder
                 candidate = nil
-                if !test { UserDefaults.standard.set(folder.root.path, forKey: "lastFolder") }
             }
             reply(true,nil)
         case "read", "media":
@@ -197,8 +182,16 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
 
     func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
                  initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor ([URL]?) -> Void) {
+        // The image input accepts multiple files. The settings input only accepts one JSON file.
+        let images = parameters.allowsMultipleSelection
+        if test {
+            completionHandler(images ? ["icon-512.png","icon-192.png"].map { site.appendingPathComponent($0) } : nil)
+            return
+        }
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = images
+        panel.allowedContentTypes = images ? [.png,.jpeg,.tiff,.webP,.bmp] : [.json]
+        panel.message = images ? "이미지 파일을 한 장 이상 선택하세요." : "표시 설정 파일을 선택하세요."
         completionHandler(panel.runModal() == .OK ? panel.urls : nil)
     }
 
@@ -209,7 +202,6 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard test else { return }
-        let expected = initialFolder() == nil ? "demo" : "folder"
         let check = """
         const $ = id => document.getElementById(id);
         const wait = async (fn) => {
@@ -220,7 +212,18 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
           }
           throw Error('Timed out at ' + JSON.stringify(document.body.dataset));
         };
-        await wait(()=>document.body.dataset.source===expected);
+        if (document.body.dataset.source!=='empty'||$('dropArea').hidden||document.querySelector('.tile'))
+          throw Error('Expected an empty workspace');
+        $('dropArea').click();
+        await wait(()=>document.body.dataset.source==='images');
+        if ($('datasetName').textContent!=='icon-192.png') throw Error('File selection failed');
+        $('stepNext').click();
+        await wait(()=>$('datasetName').textContent==='icon-512.png');
+        $('clear').click();
+        await wait(()=>document.body.dataset.source==='empty');
+        $('help').click();
+        $('demo').click();
+        await wait(()=>document.body.dataset.source==='demo');
         document.querySelector('.tile').click();
         await wait(()=>!$('zoom').hidden);
         $('stepNext').click();
@@ -230,9 +233,9 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
         $('closeHist').click();
         $('closeZoom').click();
         await wait(()=>!$('grid').hidden);
-        return [expected,document.body.dataset.loaded,$('frameNumber').textContent,$('afterView').width].join(' ');
+        return ['empty / 2 images / demo',document.body.dataset.loaded,$('frameNumber').textContent,$('afterView').width].join(' ');
         """
-        webView.callAsyncJavaScript(check, arguments:["expected":expected], in:nil, in:.page) { result in
+        webView.callAsyncJavaScript(check, arguments:[:], in:nil, in:.page) { result in
             switch result {
             case .success(let value): print("WebKit OK",value); exit(0)
             case .failure(let error): print("WebKit failed",error); exit(1)
