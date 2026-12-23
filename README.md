@@ -2,7 +2,7 @@
 
 여러 현미경 시야를 같은 촬영 회차에 맞춰 재생하고, 형광 채널과 DIC 영상을 비교하는 한국어 뷰어입니다.
 
-**[웹앱 열기](https://knu19css.github.io/fieldplay/)** · [macOS DMG 다운로드](https://github.com/knu19css/fieldplay/releases/latest/download/FieldPlay-macOS.dmg) · [오프라인 웹앱 다운로드](https://github.com/knu19css/fieldplay/releases/latest/download/FieldPlay-Web.zip)
+**[웹앱 열기](https://knu19css.github.io/fieldplay/?v=1.1.1)** · [macOS DMG 다운로드](https://github.com/knu19css/fieldplay/releases/latest/download/FieldPlay-macOS.dmg) · [오프라인 웹앱 다운로드](https://github.com/knu19css/fieldplay/releases/latest/download/FieldPlay-Web.zip)
 
 ![합성 예제 20개 시야를 동시에 재생하는 FieldPlay 화면](preview.png)
 
@@ -65,7 +65,7 @@ TIFF는 첫 페이지만 표시합니다. 브라우저에 내장된 TIFF 지원�
 
 ## 빌드와 검증
 
-`docs/`는 GitHub Pages에 게시하는 정적 웹앱입니다. macOS 앱도 이 디렉터리의 뷰어를 번들에 포함합니다. 웹 파일을 교체할 때 `docs/sw.js`의 캐시 버전을 함께 갱신합니다.
+`docs/`는 GitHub Pages에 게시하는 정적 웹앱입니다. macOS 앱도 이 디렉터리의 뷰어를 번들에 포함합니다. 웹 파일을 교체할 때 `docs/sw.js`의 버전과 `docs/index.html`의 CSS·JS 주소, 위 웹앱 링크의 `v` 값을 함께 갱신합니다.
 
 macOS와 Xcode Command Line Tools가 설치된 환경에서 실행합니다.
 
@@ -88,4 +88,10 @@ node tests/data.cjs "/path/to/playback-folder"
 ```sh
 node tests/browser.cjs
 node tests/browser.cjs "/path/to/playback-folder"
+```
+
+이전 버전의 오프라인 캐시가 남아 있는 경우에는 위의 **웹앱 열기** 링크를 사용하세요. 업데이트 검증에는 1.0.0 웹 ZIP을 푼 디렉터리를 지정합니다. 이 테스트는 로컬 임시 서버에서 이전 버전 탭을 연 채 새 링크와 일반 새로고침, 오프라인 시작을 각각 확인합니다.
+
+```sh
+node tests/upgrade.cjs "/path/to/1.0.0/FieldPlay-Web"
 ```

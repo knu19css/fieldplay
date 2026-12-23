@@ -167,5 +167,5 @@ window.addEventListener("drop", event => {
 clearWorkspace();
 
 if (location.protocol !== "file:" && "serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js").catch(() => notify("오프라인 준비를 완료하지 못했습니다."));
+  navigator.serviceWorker.register("./sw.js", {updateViaCache:"none"}).catch(() => notify("오프라인 준비를 완료하지 못했습니다."));
 }
